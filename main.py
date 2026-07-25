@@ -1,7 +1,11 @@
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 
-app = FastAPI()
+app = FastAPI(
+    title="Task API",
+    description="A simple CRUD API for managing to-do tasks.",
+    version="1.0",
+)
 
 
 tasks = [
@@ -23,7 +27,12 @@ tasks = [
 ]
 
 
-@app.get("/")
+@app.get(
+    "/",
+    summary="API information",
+    description="Returns the API name, version, and available endpoints.",
+    tags=["General"],
+)
 def read_root():
     return {
         "name": "Task API",
@@ -32,17 +41,32 @@ def read_root():
     }
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    summary="Health check",
+    description="Checks whether the API server is running.",
+    tags=["General"],
+)
 def health_check():
     return {"status": "ok"}
 
 
-@app.get("/tasks")
+@app.get(
+    "/tasks",
+    summary="List all tasks",
+    description="Returns all tasks stored in memory.",
+    tags=["Tasks"],
+)
 def get_tasks():
     return tasks
 
 
-@app.get("/tasks/{task_id}")
+@app.get(
+    "/tasks/{task_id}",
+    summary="Get one task",
+    description="Returns a task by its ID, or 404 if it does not exist.",
+    tags=["Tasks"],
+)
 def get_task(task_id: int):
     for task in tasks:
         if task["id"] == task_id:
@@ -54,7 +78,13 @@ def get_task(task_id: int):
     )
 
 
-@app.post("/tasks", status_code=201)
+@app.post(
+    "/tasks",
+    status_code=201,
+    summary="Create a task",
+    description="Creates a new task with done set to false.",
+    tags=["Tasks"],
+)
 def create_task(payload: dict | None = Body(default=None)):
     if payload is None:
         return JSONResponse(
@@ -83,7 +113,12 @@ def create_task(payload: dict | None = Body(default=None)):
     return new_task
 
 
-@app.put("/tasks/{task_id}")
+@app.put(
+    "/tasks/{task_id}",
+    summary="Update a task",
+    description="Updates the title and/or completion status of a task.",
+    tags=["Tasks"],
+)
 def update_task(
     task_id: int,
     payload: dict | None = Body(default=None),
@@ -140,7 +175,13 @@ def update_task(
     return selected_task
 
 
-@app.delete("/tasks/{task_id}", status_code=204)
+@app.delete(
+    "/tasks/{task_id}",
+    status_code=204,
+    summary="Delete a task",
+    description="Deletes a task by its ID and returns no content.",
+    tags=["Tasks"],
+)
 def delete_task(task_id: int):
     for index, task in enumerate(tasks):
         if task["id"] == task_id:
