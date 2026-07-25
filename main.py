@@ -1,4 +1,4 @@
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 
 app = FastAPI()
@@ -81,3 +81,73 @@ def create_task(payload: dict | None = Body(default=None)):
     tasks.append(new_task)
 
     return new_task
+
+
+@app.put("/tasks/{task_id}")
+def update_task(
+    task_id: int,
+    payload: dict | None = Body(default=None),
+):
+    selected_task = None
+
+    for task in tasks:
+        if task["id"] == task_id:
+            selected_task = task
+            break
+
+    if selected_task is None:
+        return JSONResponse(
+            status_code=404,
+            content={"error": f"Task {task_id} not found"},
+        )
+
+    if payload is None or not payload:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Request body cannot be empty"},
+        )
+
+    allowed_fields = {"title", "done"}
+
+    if not any(field in payload for field in allowed_fields):
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Provide title and/or done"},
+        )
+
+    if "title" in payload:
+        title = payload["title"]
+
+        if not isinstance(title, str) or not title.strip():
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Title must be a non-empty string"},
+            )
+
+        selected_task["title"] = title.strip()
+
+    if "done" in payload:
+        done = payload["done"]
+
+        if not isinstance(done, bool):
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Done must be true or false"},
+            )
+
+        selected_task["done"] = done
+
+    return selected_task
+
+
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int):
+    for index, task in enumerate(tasks):
+        if task["id"] == task_id:
+            tasks.pop(index)
+            return Response(status_code=204)
+
+    return JSONResponse(
+        status_code=404,
+        content={"error": f"Task {task_id} not found"},
+    )
